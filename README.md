@@ -1,143 +1,124 @@
 # SnapperGUI
 
-SnapperGUI is a graphical frontend for Snapper, part of **Linux Desktop Tools**.
-Version **2.0.0-beta.1** is the first beta of the Rust/Slint rewrite.
-It retains the functionality tested in alpha.2 on openSUSE Tumbleweed under KDE
-Plasma Wayland, with consistent SnapperGUI naming and OBS packaging preparation.
+<img src="assets/snappergui.svg" alt="SnapperGUI icon" width="96" align="right">
 
-## Changes in 2.0.0-beta.1
+A modern graphical frontend for **Snapper**, built with Rust and Slint as part of the [Linux Desktop Tools](https://linuxdesktoptools.rf.gd) collection.
 
-- Consistent SnapperGUI branding and version metadata.
-- Retain the existing snappergui RPM package, command and AppStream ID.
-- Explicit source manifest for reproducible OBS preparation; no build outputs or local settings in the source archive.
-- No new snapshot-management features.
+View, create and manage filesystem snapshots without using the command line.
 
-## Changes in 2.0.0-alpha.2
+[![Version](https://img.shields.io/badge/version-2.0.0--beta.1-4caf50)](https://github.com/kvitskjegg/snappergui)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![OBS builds](https://img.shields.io/badge/OBS-build_results-73ba25)](https://build.opensuse.org/package/show/home:bjarte_k/snappergui)
 
-- Standard Slint 1.13.1 configuration, rather than forcing the Winit software renderer.
-- Custom scrollbar and clear graphical multi-selection checkboxes.
-- Larger animated working indicator, highlighted status area and single status message.
-- Explicit build-script dependency tracking for both Slint files and the icon.
-- Remember the selected theme and logical window dimensions on normal close.
-- Demo appearance preferences are kept separate from the real application's preferences.
+## Download
+
+**Current version: 2.0.0-beta.1**
+
+Prebuilt RPM packages are offered through the [openSUSE Build Service (OBS)](https://build.opensuse.org/package/show/home:bjarte_k/snappergui). Choose your distribution and architecture.
+
+| Distribution | Architectures | Download |
+| --- | --- | --- |
+| openSUSE Tumbleweed | x86_64, i586 | [RPM packages](https://download.opensuse.org/repositories/home:/bjarte_k/openSUSE_Tumbleweed/) |
+| openSUSE Slowroll | x86_64, i586 | [RPM packages](https://download.opensuse.org/repositories/home:/bjarte_k/openSUSE_Slowroll/) |
+| openSUSE Leap 16.0 | x86_64, aarch64 | [RPM packages](https://download.opensuse.org/repositories/home:/bjarte_k/16.0/) |
+| openSUSE Leap 16.1 | x86_64, aarch64 | [RPM packages](https://download.opensuse.org/repositories/home:/bjarte_k/16.1/) |
+| Fedora 44 | x86_64, aarch64 | [RPM packages](https://download.opensuse.org/repositories/home:/bjarte_k/Fedora_44/) |
+| Fedora 45 | x86_64, aarch64 | [RPM packages](https://download.opensuse.org/repositories/home:/bjarte_k/Fedora_45/) |
+
+[**Installation instructions from OBS**](https://software.opensuse.org/download.html?project=home%3Abjarte_k&package=snappergui)
+
+All 12 RPM builds for these targets succeeded on OBS for this beta. Successful builds do not by themselves establish runtime compatibility on every target. Packages for Debian and Ubuntu are planned.
+
+### Install a downloaded RPM
+
+Download the RPM for your distribution and architecture. In the directory containing the downloaded SnapperGUI RPM (only the appropriate package), run:
+
+**openSUSE:**
+```bash
+sudo zypper install ./snappergui-*.rpm
+```
+
+**Fedora:**
+```bash
+sudo dnf install ./snappergui-*.rpm
+```
+
+Or follow the OBS installation instructions to add the repository for your distribution and receive updates.
+
+Launch **SnapperGUI** from your application menu or run `snappergui` as your normal user. Do not run the GUI with sudo.
+
+### Requirements
+
+- A working Snapper installation with at least one configured filesystem or subvolume.
+- A graphical Linux session with a working Polkit authentication agent for administrative operations.
+- SnapperGUI manages existing Snapper configurations; it does not configure Btrfs, create a Snapper configuration, or enable system rollback.
 
 ## Features
 
-- Discover Snapper configurations, including root and home when configured.
+- Automatic discovery of available Snapper configurations (root, home and others).
 - List, search and sort snapshots by ID.
-- Inspect type, date, owner, cleanup algorithm, used space and description.
-- Create manual single snapshots and select multiple snapshots for deletion.
-- Explicit confirmation before deletion; protect the current filesystem, active/default snapshots and snapshots marked important.
+- View snapshot type, date, user, cleanup algorithm, used space and description.
+- Create manual single snapshots.
+- Select multiple snapshots and delete them after explicit confirmation.
+- Protect the current filesystem, active/default snapshots and snapshots marked important.
 - Require both members of an existing pre/post pair to be selected for deletion.
-- Green, purple, light and black themes shared with Linux Desktop Tools.
-- Background command execution, status feedback and a safe demo mode.
-- Administrator access through a narrow root-owned Polkit helper.
+- Four themes: Green, Purple, Light and Black.
+- Remember theme and window size.
+- Responsive background operations with an animated status indicator.
+- Safe demo mode with fictional snapshots.
 
-This is a **beta source release**. The preceding alpha versions were built and
-tested by the project owner on openSUSE Tumbleweed under Wayland, including
-listing, selecting, creating and deleting a test snapshot, and restoring the
-theme and window dimensions. The beta still requires a fresh local build and
-OBS build verification. Test on a disposable Btrfs system before using snapshot
-modifications on important data. Filesystem snapshots are not a substitute for
-independent backups.
+## Safety and availability
 
-## Build and try
+SnapperGUI uses a restricted root-owned helper and Polkit authentication. The helper accepts only configuration listing, snapshot listing, creation and deletion, validates arguments, and checks protection metadata again before deletion.
 
-On openSUSE Tumbleweed, install Rust/Cargo, a C compiler and the development
-packages needed by Slint's standard desktop backend:
+Deletion is permanent. Filesystem snapshots are not a substitute for independent backups. Used space is information reported by Snapper; it is not a promise of how much space deletion will reclaim.
+
+The project is currently in beta. Listing, selection, creation, deletion of a test snapshot, theme and window persistence were tested by the maintainer on openSUSE Tumbleweed under KDE Plasma Wayland. Rollback, restoring individual files, snapshot comparison and editing cleanup configuration are not available in this version.
+
+## Build from source
+
+On openSUSE Tumbleweed, install the necessary toolchain and development packages:
 
 ```bash
 sudo zypper install rust cargo gcc pkg-config fontconfig-devel libxkbcommon-devel wayland-devel
-./build-local.sh
+git clone https://github.com/kvitskjegg/snappergui.git
+cd snappergui
+cargo build --release --locked
+cargo test --lib --locked
+```
+
+The project uses Slint 1.13.1 and includes Cargo.lock to preserve dependency resolution.
+
+### Try the application safely
+
+```bash
 ./target/release/snappergui --demo
 ```
 
-The first build downloads dependencies. The project pins Slint 1.13.1 with its standard feature set.
-The demo contains fictional root and home configurations and supports creating
-and deleting mock snapshots only in memory.
+Demo mode uses sample data in memory and never calls the real Snapper backend. To try listing real snapshots without the installed helper, run `./target/release/snappergui` as your regular user; available configurations depend on permissions.
 
-Theme and window dimensions are saved on normal close in
-`$XDG_CONFIG_HOME/snappergui/settings.conf` (default: `~/.config/snappergui/settings.conf`).
-Demo mode uses `demo-settings.conf` in the same directory. No snapshot IDs, admin
-authorizations or other Snapper state are saved in these settings.
+### Local development installation
 
-To try real **read-only** operations as your normal user:
-
-```bash
-./target/release/snappergui
-```
-
-A working Snapper installation is required. List access depends on Snapper's
-configuration and permissions; a regular user may see only some configurations
-or receive a permission error.
-
-## Local installation
-
-For full access, build an RPM or install the executable and privileged helper with
-the provided script. Review the source and test demo mode first. The script
-installs the application in /usr/local and the root-owned helper in /usr/libexec.
+Prefer the distribution RPMs for normal use. To install a locally built executable and its restricted Polkit helper, review and run:
 
 ```bash
 ./install-local.sh
-snappergui
 ```
 
-Do not use both this local installation and an RPM installation at the same time.
-If upgrading from a local development install, check `type -a snappergui`:
-a /usr/local/bin copy may shadow the packaged /usr/bin/snappergui.
-Do not remove any helper owned by an RPM.
-Run the main program as a regular user, never with sudo. The packaged Polkit
-action permits authentication for the active local administrator; the desktop
-session must have a working Polkit agent. Polkit may briefly cache authorization.
-The helper accepts only configs/list/create/delete, validates arguments and
-re-reads snapshot metadata immediately before a deletion. It does not execute a
-shell and does not support rollback or arbitrary commands.
+Do not mix local development and RPM installations: a copy in `/usr/local/bin` may shadow the packaged `/usr/bin/snappergui`. Do not remove files owned by an installed RPM.
 
-## Building for OBS
+## Packaging
 
-The supplied spec uses offline Cargo builds and an accompanying vendor archive.
-With network access on the development machine:
+The supplied RPM spec supports openSUSE and Fedora. Run `./prepare-obs.sh` to generate the source archive containing Cargo.lock, the vendored dependencies archive and the spec file in `../obs-output`. OBS uses offline, locked Cargo builds.
 
-```bash
-./prepare-obs.sh
-```
+The RPM name and executable remain `snappergui`. The RPM version uses `2.0.0~beta.1` to sort prereleases before `2.0.0`.
 
-This creates a Cargo.lock (if absent), a source tarball containing it,
-a vendor.tar.gz, and a spec file in ../obs-output. Add those three files
-to the existing home:bjarte_k/snappergui OBS package. Remove superseded source
-archives from the OBS checkout before committing. Keep the original package name. The spec version uses 2.0.0~beta.1 so RPM sorts it below 2.0.0 and above 2.0.0~alpha.2.
-The original package's architecture-independent build is replaced by an
-architecture-specific native build. Test on each desired OBS target; Slint's
-Rust compiler requirements may differ across distributions.
+## Settings
 
-## Testing checklist
-
-1. Run the unit tests (`cargo test --lib`).
-2. Launch demo mode and switch all four themes and configurations.
-3. Search and sort snapshots, create a sample snapshot, select and deselect rows.
-4. Verify that current, active/default and important snapshots cannot be selected.
-5. Try deleting one member of a pre/post pair (must be rejected); then select both.
-6. Verify cancel leaves the demo snapshots intact; confirm deletion and verify the list reloads.
-7. On a disposable openSUSE Btrfs VM, test Polkit prompt, denied authentication,
-   actual create and delete of test snapshots and errors from Snapper.
-8. Verify configuration discovery for systems without a home config and no configs.
-9. Change the theme and resize the window, close it normally and relaunch to verify that both settings are restored.
-
-The unit tests cover CSV quoting, multiline descriptions, duplicate IDs,
-protected snapshots, pre/post pairing and settings parsing. No real Snapper command is used by the
-unit tests or demo. Used space is per-snapshot information from Snapper, not a
-guarantee of bytes that deletion will reclaim. A fresh list helps avoid stale
-data; Snapper remains responsible for enforcing filesystem constraints.
-
-## Limitations
-
-No rollback, file restoration, snapshot comparison or cleanup configuration in this beta. Do not rely on this frontend for
-transactional rollback. A missing or unknown active/default flag prevents
-deletion. The application requires a Snapper release supporting CSV output and
-the selected columns.
+Theme and logical window dimensions are saved when closing the application in `$XDG_CONFIG_HOME/snappergui/settings.conf` (default: `~/.config/snappergui/settings.conf`). Demo settings use a separate `demo-settings.conf`. No snapshot selections or administrator credentials are saved.
 
 ## License
 
-GPL-3.0-or-later. The existing application icon is retained.
+GPL-3.0-or-later. See [LICENSE](LICENSE).
 
-https://linuxdesktoptools.rf.gd
+**Part of [Linux Desktop Tools](https://linuxdesktoptools.rf.gd).**
