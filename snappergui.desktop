@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=SnapperGUI
+GenericName=Snapshot Manager
+Comment=View, create and remove Snapper snapshots
+Exec=snappergui
+Icon=snappergui
+Terminal=false
+Categories=System;Utility;
+Keywords=snapper;snapshot;btrfs;
+StartupNotify=true

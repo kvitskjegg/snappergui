@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>no.bjarte.snappergui</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>SnapperGUI</name>
+  <summary>Manage Snapper filesystem snapshots</summary>
+  <description>
+    <p>SnapperGUI is a simple graphical frontend for Snapper. View configurations and snapshots, create single snapshots and delete selected snapshots with confirmation.</p>
+  </description>
+  <launchable type="desktop-id">snappergui.desktop</launchable>
+  <url type="homepage">https://linuxdesktoptools.rf.gd</url>
+  <categories><category>System</category></categories>
+  <provides><binary>snappergui</binary></provides>
+  <developer id="no.bjarte"><name>Bjarte</name></developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="2.0.0-beta.1" date="2026-12-19" type="development"/>
+    <release version="2.0.0-alpha.2" date="2026-12-19" type="development"/>
+    <release version="2.0.0-alpha.1" date="2026-12-19" type="development"/>
+    <release version="1.0.0" date="2026-10-04"/>
+  </releases>
+</component>

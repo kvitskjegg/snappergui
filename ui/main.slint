@@ -1,0 +1,367 @@
+import { LineEdit, ScrollView, Spinner } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+export { Theme } from "theme.slint";
+
+export struct ConfigRow { name: string, path: string }
+export struct SnapRow { number: string, kind: string, date: string, user: string, cleanup: string, description: string, used: string, protection: string, selected: bool }
+
+component Label inherits Text {
+    color: Theme.foreground;
+    font-size: 14px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+component Muted inherits Label { color: Theme.muted; font-size: 12px; }
+component Action inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    in property <bool> enabled: true;
+    in property <bool> navigation: false;
+    in property <color> text-color: Theme.foreground;
+    callback clicked;
+    height: 36px;
+    min-width: 75px;
+    border-radius: 6px;
+    background: selected ? Theme.active : touch.has-hover && enabled ? Theme.border : navigation ? Theme.sidebar : Theme.surface;
+    border-color: Theme.border;
+    border-width: navigation && !selected ? 0px : 1px;
+    Label { text: root.label; x: root.navigation ? 10px : 0px; width: parent.width - self.x; height: parent.height; horizontal-alignment: root.navigation ? left : center; color: !root.enabled ? Theme.muted : root.selected ? Theme.accent : root.text-color; }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+component Metric inherits Rectangle {
+    in property <string> value;
+    in property <string> label;
+    height: 75px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.surface;
+    VerticalLayout { padding: 12px; spacing: 3px;
+        Label { text: root.value; color: Theme.accent; font-size: 24px; font-weight: 700; }
+        Muted { text: root.label; }
+    }
+}
+component SnapLine inherits Rectangle {
+    in property <SnapRow> snapshot-data;
+    in property <bool> header: false;
+    in property <bool> hovered: false;
+    height: 34px;
+    background: header || snapshot-data.selected || (hovered && snapshot-data.protection == "") ? Theme.active : Theme.surface;
+    HorizontalLayout { x: 0px; y: 0px; width: root.width; height: root.height; padding-left: 8px; padding-right: 8px; spacing: 7px;
+        Rectangle {
+            width: 28px;
+            background: transparent;
+            if !root.header && root.snapshot-data.protection == "": Rectangle {
+                width: 16px; height: 16px;
+                x: 4px; y: (parent.height - self.height) / 2;
+                border-width: 1px; border-color: Theme.accent; border-radius: 3px;
+                background: root.snapshot-data.selected ? Theme.accent : Theme.surface;
+                if root.snapshot-data.selected: Rectangle {
+                    width: 8px; height: 8px;
+                    x: 4px; y: 4px;
+                    background: Theme.sidebar; border-radius: 1px;
+                }
+            }
+            if !root.header && root.snapshot-data.protection != "": Label {
+                text: "—"; width: parent.width; height: parent.height; color: Theme.muted;
+            }
+        }
+        Label { width: 46px; text: root.header ? "ID" : root.snapshot-data.number; }
+        Label { width: 50px; text: root.header ? "Type" : root.snapshot-data.kind; }
+        Label { width: 145px; text: root.header ? "Date" : root.snapshot-data.date; font-size: 12px; }
+        Label { width: 65px; text: root.header ? "User" : root.snapshot-data.user; font-size: 12px; }
+        Label { width: 70px; text: root.header ? "Cleanup" : root.snapshot-data.cleanup; font-size: 12px; }
+        Label { width: 75px; text: root.header ? "Used" : root.snapshot-data.used; font-size: 12px; }
+        Label { horizontal-stretch: 1; min-width: 45px; text: root.header ? "Description / status" : root.snapshot-data.description + (root.snapshot-data.protection == "" ? "" : "  [" + root.snapshot-data.protection + "]"); font-size: 12px; }
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+}
+
+// Explicit viewport and mouse handling. No nested Flickable/ListView gestures.
+component SnapshotTable inherits Rectangle {
+    in property <[SnapRow]> entries;
+    in property <bool> blocked;
+    in property <bool> busy;
+    in property <bool> loaded;
+    callback select-id(string);
+
+    property <length> scroll-offset: 0px;
+    property <length> content-height: root.entries.length * 34px;
+    property <length> max-offset: max(0px, root.content-height - body.height);
+    property <length> offset: min(root.scroll-offset, root.max-offset);
+    property <length> bar-width: 18px;
+
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: Theme.border;
+    border-radius: 6px;
+    clip: true;
+    min-height: 100px;
+
+    function set-offset(value: length) {
+        root.scroll-offset = max(0px, min(root.max-offset, value));
+    }
+    function wheel(delta: length) {
+        root.set-offset(root.offset - delta);
+    }
+    function drag-to(y: length) {
+        if root.max-offset > 0px && track.height > thumb.height {
+            root.set-offset((y - thumb.height / 2) / (track.height - thumb.height) * root.max-offset);
+        }
+    }
+
+    SnapLine {
+        x: 0px; y: 0px; width: body.width; height: 34px;
+        header: true;
+        snapshot-data: { number: "", kind: "", date: "", user: "", cleanup: "", used: "", description: "", protection: "", selected: false };
+    }
+    Rectangle {
+        x: body.width; y: 0px; width: root.bar-width; height: 34px;
+        background: Theme.active;
+    }
+    body := Rectangle {
+        x: 0px; y: 34px; width: max(0px, root.width - root.bar-width);
+        height: max(0px, root.height - 34px);
+        background: Theme.surface;
+        clip: true;
+        for entry[i] in root.entries: SnapLine {
+            x: 0px; y: i * 34px - root.offset;
+            width: body.width; height: 34px;
+            visible: self.y + 34px > 0px && self.y < body.height;
+            snapshot-data: entry;
+            hovered: body-touch.has-hover && body-touch.mouse-y >= self.y && body-touch.mouse-y < self.y + 34px;
+        }
+        if root.entries.length == 0: Muted {
+            x: 0px; y: 0px; width: body.width; height: 52px;
+            horizontal-alignment: center;
+            text: root.busy ? "Loading snapshots…" : root.loaded ? "No matching snapshots." : "Refresh to load snapshots.";
+        }
+        // The overlay receives clicks and wheel events directly over the table body.
+        body-touch := TouchArea {
+            x: 0px; y: 0px; width: body.width; height: body.height;
+            enabled: !root.blocked;
+            property <int> hit-index: floor((self.mouse-y + root.offset) / 34px);
+            clicked => {
+                if self.mouse-y >= 0px && self.mouse-y < body.height {
+                    if self.hit-index >= 0 && self.hit-index < root.entries.length {
+                        if root.entries[self.hit-index].protection == "" {
+                            root.select-id(root.entries[self.hit-index].number);
+                        }
+                    }
+                }
+            }
+            scroll-event(event) => {
+                root.wheel(event.delta-y);
+                return accept;
+            }
+        }
+    }
+    track := Rectangle {
+        x: body.width; y: body.y; width: root.bar-width; height: body.height;
+        background: Theme.sidebar;
+        thumb := Rectangle {
+            x: 3px; width: max(0px, track.width - 6px);
+            height: root.max-offset > 0px ? min(track.height, max(22px, track.height * (track.height / max(1px, root.content-height)))) : track.height;
+            y: root.max-offset > 0px ? root.offset / root.max-offset * (track.height - self.height) : 0px;
+            border-radius: 5px;
+            background: root.max-offset == 0px ? Theme.border : bar-touch.pressed || bar-touch.has-hover ? Theme.accent : Theme.muted;
+        }
+        bar-touch := TouchArea {
+            x: 0px; y: 0px; width: track.width; height: track.height;
+            enabled: !root.blocked && root.max-offset > 0px;
+            pointer-event(event) => {
+                if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                    root.drag-to(self.mouse-y);
+                }
+            }
+            moved => { if self.pressed { root.drag-to(self.mouse-y); } }
+            scroll-event(event) => { root.wheel(event.delta-y); return accept; }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "SnapperGUI 2.0.0-beta.1";
+    icon: @image-url("../assets/snappergui.svg");
+    in property <length> initial-width: 1200px;
+    in property <length> initial-height: 720px;
+    out property <int> saved-width: root.width / 1px;
+    out property <int> saved-height: root.height / 1px;
+    preferred-width: root.initial-width;
+    preferred-height: root.initial-height;
+    min-width: 970px;
+    min-height: 610px;
+    background: Theme.background;
+
+    in property <[ConfigRow]> configs;
+    in property <[SnapRow]> snapshots;
+    in property <string> active-config;
+    in property <string> active-path;
+    in property <string> total: "—";
+    in property <string> protected-count: "—";
+    in property <string> selection-count: "0";
+    in property <int> selected-count: 0;
+    in property <bool> busy;
+    in property <bool> can-write;
+    in property <bool> loaded;
+    in property <bool> demo;
+    in property <string> status: "Loading configurations…";
+    in property <bool> error;
+    in-out property <string> query;
+    in-out property <bool> sort-ascending: false;
+    in-out property <int> page: 0;
+    in-out property <int> dialog: 0;
+    in-out property <string> description;
+    in property <string> delete-summary;
+    property <bool> blocked: busy || dialog != 0;
+
+    callback refresh();
+    callback choose-config(string);
+    callback search(string);
+    callback sort(bool);
+    callback select-row(string);
+    callback clear-selection();
+    callback create(string);
+    callback request-delete();
+    callback confirm-delete();
+
+    VerticalLayout { spacing: 0px;
+        Rectangle { height: 76px; background: Theme.sidebar;
+            HorizontalLayout { padding: 15px; spacing: 12px;
+                Image { source: @image-url("../assets/snappergui.svg"); width: 44px; height: 44px; image-fit: contain; }
+                VerticalLayout { spacing: 1px;
+                    Label { text: "SnapperGUI"; font-size: 23px; font-weight: 700; }
+                    Muted { text: "Filesystem snapshot management"; }
+                }
+                Text { horizontal-stretch: 1; }
+                if root.demo: Label { text: "DEMO — no system changes"; color: Theme.accent; }
+                Action { label: "Theme"; width: 90px; enabled: !root.blocked; clicked => { root.page = root.page == 1 ? 0 : 1; } }
+                Action { label: "Help"; width: 80px; enabled: !root.blocked; clicked => { root.page = root.page == 2 ? 0 : 2; } }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        HorizontalLayout { vertical-stretch: 1; spacing: 0px;
+            Rectangle { width: 190px; background: Theme.sidebar;
+                VerticalLayout { padding: 12px; spacing: 8px;
+                    Action { label: "Snapshots"; selected: root.page == 0; navigation: true; enabled: !root.blocked; clicked => { root.page = 0; } }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    Muted { text: "CONFIGURATIONS"; height: 26px; }
+                    ScrollView { vertical-stretch: 1;
+                        VerticalLayout { spacing: 5px;
+                            for cfg in root.configs: Action {
+                                label: cfg.name + "  (" + cfg.path + ")";
+                                navigation: true;
+                                selected: cfg.name == root.active-config;
+                                enabled: !root.blocked;
+                                clicked => { root.page = 0; root.choose-config(cfg.name); }
+                            }
+                            if root.configs.length == 0: Muted { text: "No configurations loaded"; height: 30px; }
+                        }
+                    }
+                    Action { label: "Refresh"; enabled: !root.blocked; clicked => { root.refresh(); } }
+                }
+            }
+            Rectangle { width: 1px; background: Theme.border; }
+            if root.page == 0: VerticalLayout { padding: 16px; spacing: 11px;
+                Label { text: root.active-config == "" ? "Snapshots" : "Snapshots — " + root.active-config + " (" + root.active-path + ")"; font-size: 20px; font-weight: 600; height: 32px; }
+                HorizontalLayout { spacing: 10px;
+                    Metric { value: root.total; label: "Snapshots"; }
+                    Metric { value: root.protected-count; label: "Protected"; }
+                    Metric { value: root.selection-count; label: "Selected"; }
+                }
+                HorizontalLayout { spacing: 8px;
+                    LineEdit { text <=> root.query; placeholder-text: "Search snapshots…"; enabled: !root.blocked; horizontal-stretch: 1; edited => { root.search(self.text); } }
+                    Action { label: root.sort-ascending ? "ID ↑" : "ID ↓"; width: 76px; enabled: !root.blocked; clicked => { root.sort-ascending = !root.sort-ascending; root.sort(root.sort-ascending); } }
+                    Action { label: "Clear"; width: 75px; enabled: !root.blocked && root.selected-count > 0; clicked => { root.clear-selection(); } }
+                    Action { label: "+ Create"; width: 100px; text-color: Theme.success; enabled: !root.blocked && root.loaded && root.can-write; clicked => { root.description = ""; root.dialog = 1; } }
+                    Action { label: "Delete"; width: 95px; text-color: Theme.danger; enabled: !root.blocked && root.loaded && root.can-write && root.selected-count > 0; clicked => { root.request-delete(); } }
+                }
+                SnapshotTable {
+                    vertical-stretch: 1;
+                    entries: root.snapshots;
+                    blocked: root.blocked;
+                    busy: root.busy;
+                    loaded: root.loaded;
+                    select-id(number) => { root.select-row(number); }
+                }
+                Muted { text: "Select both members of a pre/post pair when deleting. Used space is not a sum of reclaimable bytes."; height: 22px; }
+            }
+            if root.page == 1: VerticalLayout { padding: 20px; spacing: 14px;
+                Label { text: "Appearance"; font-size: 22px; height: 40px; }
+                Muted { text: "Choose a Linux Desktop Tools theme."; height: 25px; }
+                Action { label: "Green"; selected: Theme.index == 0; clicked => { Theme.index = 0; } }
+                Action { label: "Purple"; selected: Theme.index == 1; clicked => { Theme.index = 1; } }
+                Action { label: "Light"; selected: Theme.index == 2; clicked => { Theme.index = 2; } }
+                Action { label: "Black"; selected: Theme.index == 3; clicked => { Theme.index = 3; } }
+                Text { vertical-stretch: 1; }
+            }
+            if root.page == 2: VerticalLayout { padding: 20px; spacing: 14px;
+                Label { text: "About SnapperGUI"; font-size: 22px; height: 40px; }
+                Text { color: Theme.foreground; wrap: word-wrap; text: "SnapperGUI is a graphical frontend for Snapper. Choose a configuration, inspect available snapshots, create a single snapshot or select snapshots to delete. Snapshot 0, active/default snapshots and important snapshots are protected by this application."; }
+                Text { color: Theme.foreground; wrap: word-wrap; text: "Snapshots are not independent backups. Deletion is permanent. Rollback and file restoration are not included in this beta."; }
+                Text { color: Theme.foreground; wrap: word-wrap; text: "Administrator authentication is handled by Polkit when the packaged helper is installed. Without the helper, only read operations are available. Demo mode uses sample data and never calls Snapper."; }
+                Muted { text: "Linux Desktop Tools  •  GPL-3.0-or-later"; height: 30px; }
+                Text { vertical-stretch: 1; }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle {
+            height: 52px;
+            background: root.busy ? Theme.active : Theme.sidebar;
+            Rectangle {
+                x: 0px; y: 0px; width: parent.width; height: 2px;
+                background: root.busy ? Theme.accent : Theme.border;
+            }
+            HorizontalLayout {
+                padding-left: 13px; padding-right: 13px;
+                padding-top: 10px; padding-bottom: 10px; spacing: 10px;
+                Rectangle {
+                    width: 28px;
+                    background: transparent;
+                    if root.busy: Spinner {
+                        width: 26px; height: 26px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        indeterminate: true;
+                    }
+                    if !root.busy: Rectangle {
+                        width: 9px; height: 9px; border-radius: 5px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        background: root.error ? Theme.danger : Theme.success;
+                    }
+                }
+                Label {
+                    text: root.busy ? "Working…" : root.status;
+                    horizontal-stretch: 1;
+                    font-size: root.busy ? 16px : 13px;
+                    font-weight: root.busy ? 700 : 400;
+                    color: root.busy ? Theme.accent : root.error ? Theme.danger : Theme.foreground;
+                }
+                Muted { text: root.demo ? "Demo" : root.can-write ? "Polkit" : "Read only"; }
+                Muted { text: "2.0.0-beta.1"; }
+            }
+        }
+    }
+    if root.dialog != 0: Rectangle {
+        width: parent.width; height: parent.height; background: #00000099;
+        TouchArea {}
+        Rectangle { width: 510px; height: root.dialog == 1 ? 260px : 300px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            background: Theme.surface; border-radius: 9px; border-width: 1px; border-color: Theme.border;
+            VerticalLayout { padding: 20px; spacing: 12px;
+                Label { text: root.dialog == 1 ? "Create snapshot" : "Permanently delete snapshots?"; font-size: 21px; font-weight: 700; height: 34px; }
+                Label { text: "Configuration: " + root.active-config + " (" + root.active-path + ")"; }
+                if root.dialog == 1: LineEdit { text <=> root.description; placeholder-text: "Snapshot description"; }
+                if root.dialog == 2: Text { text: root.delete-summary; color: Theme.danger; wrap: word-wrap; vertical-stretch: 1; }
+                if root.dialog == 1: Muted { text: "A manual single snapshot will be created."; }
+                if root.dialog == 2: Muted { text: "This action cannot be undone."; }
+                Text { vertical-stretch: 1; }
+                HorizontalLayout { spacing: 10px;
+                    Text { horizontal-stretch: 1; }
+                    Action { label: "Cancel"; width: 100px; clicked => { root.dialog = 0; } }
+                    Action { label: root.dialog == 1 ? "Create" : "Delete permanently"; width: 160px; text-color: root.dialog == 1 ? Theme.success : Theme.danger; enabled: root.dialog == 2 || root.description != ""; clicked => { if root.dialog == 1 { root.dialog = 0; root.create(root.description); } else { root.dialog = 0; root.confirm-delete(); } } }
+                }
+            }
+        }
+    }
+}

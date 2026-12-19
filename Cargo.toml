@@ -1,0 +1,23 @@
+[package]
+name = "snappergui"
+version = "2.0.0-beta.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "A graphical frontend for Snapper"
+homepage = "https://linuxdesktoptools.rf.gd"
+default-run = "snappergui"
+
+[dependencies]
+slint = "=1.13.1"
+csv = "1.3"
+
+[build-dependencies]
+slint-build = "=1.13.1"
+
+[[bin]]
+name = "snappergui"
+path = "src/main.rs"
+
+[[bin]]
+name = "snappergui-helper"
+path = "src/bin/helper.rs"
